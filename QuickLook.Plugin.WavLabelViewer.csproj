@@ -1,0 +1,58 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Library</OutputType>
+        <TargetFramework>net472</TargetFramework>
+        <RootNamespace>QuickLook.Plugin.WavLabelViewer</RootNamespace>
+        <AssemblyName>QuickLook.Plugin.WavLabelViewer</AssemblyName>
+	    <Platforms>AnyCPU;x64</Platforms>
+	    <UseWPF>true</UseWPF>
+	    <UseWindowsForms>true</UseWindowsForms>
+        <LangVersion>latest</LangVersion>
+	    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+	    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+	    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+	    <DebugType>full</DebugType>
+	    <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+        <Optimize>false</Optimize>
+        <OutputPath>bin\Debug\</OutputPath>
+        <DefineConstants>DEBUG;TRACE</DefineConstants>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <Optimize>true</Optimize>
+        <OutputPath>bin\Release\</OutputPath>
+        <DefineConstants>TRACE</DefineConstants>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <Compile Remove="QuickLook.Common\**" />
+      <EmbeddedResource Remove="QuickLook.Common\**" />
+      <None Remove="QuickLook.Common\**" />
+      <Page Remove="QuickLook.Common\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="QuickLook.Plugin.Metadata.Base.config" />
+        <None Include="QuickLook.Plugin.Metadata.config">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="NAudio" Version="2.2.1" />
+      <PackageReference Include="NWaves" Version="0.9.6" />
+      <PackageReference Include="ScottPlot.WPF" Version="5.0.56" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="QuickLook.Common\QuickLook.Common.csproj" />
+    </ItemGroup>
+
+    <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+      <Exec Command="PowerShell Scripts\update-version.ps1&#xD;&#xA;PowerShell Scripts\pack-zip.ps1" />
+    </Target>
+</Project>
