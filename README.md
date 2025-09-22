@@ -6,14 +6,22 @@
 
 ![preview.png](./docs/preview.png)
 
-## Try out
+## Installation
 
-1. Go to [Release page](https://github.com/Cardroid/QuickLook.Plugin.WavLabelViewer/releases) and download the latest version.
-2. Make sure that you have QuickLook running in the background. Go to your Download folder, and press <key>Spacebar</key> on the downloaded `.qlplugin` file.
-3. Click the “Install” button in the popup window.
-4. Restart QuickLook.
-5. Select the htk lab file(.lab) and press <key>Spacebar</key>.
+1. Install QuickLook from [MS Store](https://apps.microsoft.com/detail/9nv4bs3l1h4s), [Github](https://github.com/QL-Win/QuickLook/releases).
+2. Go to [Release page](https://github.com/Cardroid/QuickLook.Plugin.WavLabelViewer/releases) and download the latest version.
+3. Make sure that you have QuickLook running in the background. Go to your Download folder, and press <key>Spacebar</key> on the downloaded `.qlplugin` file.
+4. Click the “Install” button in the popup window.
+5. Restart QuickLook.
+6. Select the htk lab file(.lab) and press <key>Spacebar</key>.
 
 ## License
 
 GPL-3.0 License. See [LICENSE](./LICENSE) for details.
+
+## Additional Info
+
+- .lab 확장자의 파일을 지원합니다.
+- 같은 이름의 .wav 파일이 있다면 시각화를 지원합니다.
+- 데이터 검수는 힘듭니다.
+- 버그 리포트는 언제나 환영합니다.
