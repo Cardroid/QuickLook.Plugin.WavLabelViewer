@@ -1,86 +1,75 @@
-﻿using System;
+using System;
 using System.IO;
-using System.Reflection;
-
-using NWaves.FeatureExtractors.Options;
-using NWaves.Windows;
 
 using QuickLook.Common.Helpers;
 
 namespace QuickLook.Plugin.WavLabelViewer;
 
-public class Settings
+public sealed class Settings
 {
-    private Settings()
-    {
-    }
-
     public const string DOMAIN = $"QuickLook.Plugin.{nameof(WavLabelViewer)}";
 
-    public static readonly Settings Default = new();
-
-    public static string Version => Assembly.GetAssembly(typeof(Settings)).GetName().Version.ToString();
-    private string ConfigVersion;
-
-    public bool UseAxesLock { get; set; } = true;
-
     public bool ShowWaveform { get; set; } = true;
-    public bool ShowSpectrogram { get; set; } = true;
     public bool ShowLabels { get; set; } = true;
+    public bool SplitWaveform { get; set; } = true;
+    public int WaveformOpacity { get; set; } = 60;
 
+    public SpectrogramType Spectrogram { get; set; } = SpectrogramType.Mel;
+    public SpectrogramColor SpectrogramColor { get; set; } = SpectrogramColor.Inferno;
     public int FFTSize { get; set; } = 1024;
-    public int HopSize { get; set; } = 256;
-    public WindowType WindowType { get; set; } = WindowType.Hamming;
-    public NonLinearityType NonLinearityType { get; set; } = NonLinearityType.None;
-    public SpectrumType SpectrumType { get; set; } = SpectrumType.MagnitudeNormalized;
+    public int MelBands { get; set; } = 80;
+
+    /// <summary>0이면 음원이 담을 수 있는 최대 주파수까지 표시</summary>
+    public int MaxFrequency { get; set; } = 0;
+
+    public double Volume { get; set; } = 1;
+    public bool Loop { get; set; }
+    public bool ShowDetails { get; set; }
 
     public static Settings Load()
     {
-        Settings settings = new() {
-            ConfigVersion = SettingHelper.Get(nameof(ConfigVersion), Default.ConfigVersion, DOMAIN),
-            UseAxesLock = SettingHelper.Get(nameof(UseAxesLock), Default.UseAxesLock, DOMAIN),
-            ShowWaveform = SettingHelper.Get(nameof(ShowWaveform), Default.ShowWaveform, DOMAIN),
-            ShowSpectrogram = SettingHelper.Get(nameof(ShowSpectrogram), Default.ShowSpectrogram, DOMAIN),
-            ShowLabels = SettingHelper.Get(nameof(ShowLabels), Default.ShowLabels, DOMAIN),
-            FFTSize = SettingHelper.Get(nameof(FFTSize), Default.FFTSize, DOMAIN),
-            HopSize = SettingHelper.Get(nameof(HopSize), Default.HopSize, DOMAIN),
-            WindowType = GetEnum(nameof(WindowType), Default.WindowType),
-            NonLinearityType = GetEnum(nameof(NonLinearityType), Default.NonLinearityType),
-            SpectrumType = GetEnum(nameof(SpectrumType), Default.SpectrumType),
+        var settings = new Settings {
+            // 처음에는 QuickLook 기본 플레이어에서 쓰던 음량과 반복 설정을 이어받음
+            Volume = SettingHelper.Get("VolumeDouble", 1d, "QuickLook.Plugin.VideoViewer"),
+            Loop = SettingHelper.Get("ShouldLoop", false, "QuickLook.Plugin.VideoViewer"),
         };
 
+        foreach (var property in typeof(Settings).GetProperties())
+        {
+            // SettingHelper.Get은 문자열을 enum으로 변환하지 못하므로 직접 변환
+            var text = SettingHelper.Get<string>(property.Name, null, DOMAIN);
+            if (text == null)
+                continue;
+            try
+            {
+                property.SetValue(settings, property.PropertyType.IsEnum
+                    ? Enum.Parse(property.PropertyType, text)
+                    : Convert.ChangeType(text, property.PropertyType));
+            }
+            catch (Exception e) when (e is FormatException or ArgumentException or OverflowException or InvalidCastException)
+            {
+                // 읽을 수 없는 값은 기본값을 씀
+            }
+        }
+
+        // 설정 파일을 직접 고쳐 계산할 수 없는 값이 들어온 경우
+        if (settings.FFTSize is not (256 or 512 or 1024 or 2048 or 4096))
+            settings.FFTSize = 1024;
+        settings.MelBands = Math.Max(20, Math.Min(256, settings.MelBands));
+        settings.Volume = Math.Max(0, Math.Min(1, settings.Volume));
         return settings;
     }
 
-    // SettingHelper.Get은 문자열을 enum으로 변환하지 못하고 항상 기본값을 반환함
-    private static T GetEnum<T>(string id, T failsafe) where T : struct
-        => Enum.TryParse(SettingHelper.Get(id, failsafe.ToString(), DOMAIN), out T value) ? value : failsafe;
-
     public void Save()
     {
-        SettingHelper.Set(nameof(this.ConfigVersion), Version, DOMAIN);
-        SettingHelper.Set(nameof(this.UseAxesLock), this.UseAxesLock, DOMAIN);
-        SettingHelper.Set(nameof(this.ShowWaveform), this.ShowWaveform, DOMAIN);
-        SettingHelper.Set(nameof(this.ShowSpectrogram), this.ShowSpectrogram, DOMAIN);
-        SettingHelper.Set(nameof(this.ShowLabels), this.ShowLabels, DOMAIN);
-        SettingHelper.Set(nameof(this.FFTSize), this.FFTSize, DOMAIN);
-        SettingHelper.Set(nameof(this.HopSize), this.HopSize, DOMAIN);
-        SettingHelper.Set(nameof(this.WindowType), this.WindowType, DOMAIN);
-        SettingHelper.Set(nameof(this.NonLinearityType), this.NonLinearityType, DOMAIN);
-        SettingHelper.Set(nameof(this.SpectrumType), this.SpectrumType, DOMAIN);
-    }
-
-    public static void Update()
-    {
-        var configPath = Path.Combine(SettingHelper.LocalDataPath, DOMAIN + ".config");
-
-        if (File.Exists(configPath))
+        try
         {
-            var settings = Load();
-            if (settings.ConfigVersion == null || settings.ConfigVersion != Version)
-                settings.Save();
+            foreach (var property in typeof(Settings).GetProperties())
+                SettingHelper.Set(property.Name, property.GetValue(this), DOMAIN);
         }
-        else
-            Default.Save();
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // 설정을 남기지 못해도 미리보기는 계속 쓸 수 있어야 함
+        }
     }
 }

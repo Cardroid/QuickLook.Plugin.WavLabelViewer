@@ -6,7 +6,6 @@
         <AssemblyName>QuickLook.Plugin.WavLabelViewer</AssemblyName>
 	    <Platforms>AnyCPU;x64</Platforms>
 	    <UseWPF>true</UseWPF>
-	    <UseWindowsForms>true</UseWindowsForms>
         <LangVersion>latest</LangVersion>
 	    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
 	    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -28,10 +27,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <Compile Remove="QuickLook.Common\**" />
-      <EmbeddedResource Remove="QuickLook.Common\**" />
-      <None Remove="QuickLook.Common\**" />
-      <Page Remove="QuickLook.Common\**" />
+      <Compile Remove="QuickLook.Common\**;Tests\**" />
+      <EmbeddedResource Remove="QuickLook.Common\**;Tests\**" />
+      <None Remove="QuickLook.Common\**;Tests\**" />
+      <Page Remove="QuickLook.Common\**;Tests\**" />
     </ItemGroup>
 
     <ItemGroup>
@@ -42,9 +41,12 @@
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="Concentus" Version="2.2.2" />
+      <PackageReference Include="Concentus.OggFile" Version="1.0.6" />
       <PackageReference Include="NAudio" Version="2.4.0" />
+      <PackageReference Include="NVorbis" Version="0.10.5" />
       <PackageReference Include="NWaves" Version="0.9.6" />
-      <PackageReference Include="ScottPlot.WPF" Version="5.1.59" />
+      <PackageReference Include="TagLibSharp" Version="2.3.0" />
     </ItemGroup>
 
     <ItemGroup>
