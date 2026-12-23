@@ -1,8 +1,6 @@
 ﻿using ScottPlot;
 using ScottPlot.Plottables;
 
-using SkiaSharp;
-
 namespace QuickLook.Plugin.WavLabelViewer;
 
 public class LabelSpan : HorizontalSpan, IRenderLast
@@ -51,8 +49,7 @@ public class LabelSpan : HorizontalSpan, IRenderLast
 
         float y = rp.DataRect.Bottom + this.LabelStyle.PixelPadding.Bottom;
         rp.CanvasState.DisableClipping();
-        using SKPaint paint = new();
-        this.LabelStyle.Render(rp.Canvas, new Pixel(currPixelX, y), paint);
+        this.LabelStyle.Render(rp.Canvas, new Pixel(currPixelX, y), rp.Paint);
     }
 
     public LabelStyle LabelStyle { get; } = new LabelStyle();

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>Library</OutputType>
-        <TargetFramework>net472</TargetFramework>
+        <TargetFramework>net481</TargetFramework>
         <RootNamespace>QuickLook.Plugin.WavLabelViewer</RootNamespace>
         <AssemblyName>QuickLook.Plugin.WavLabelViewer</AssemblyName>
 	    <Platforms>AnyCPU;x64</Platforms>
@@ -42,9 +42,9 @@
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="NAudio" Version="2.2.1" />
+      <PackageReference Include="NAudio" Version="2.4.0" />
       <PackageReference Include="NWaves" Version="0.9.6" />
-      <PackageReference Include="ScottPlot.WPF" Version="5.0.56" />
+      <PackageReference Include="ScottPlot.WPF" Version="5.1.59" />
     </ItemGroup>
 
     <ItemGroup>
