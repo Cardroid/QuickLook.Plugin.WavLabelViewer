@@ -27,10 +27,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <Compile Remove="QuickLook.Common\**;Tests\**" />
-      <EmbeddedResource Remove="QuickLook.Common\**;Tests\**" />
-      <None Remove="QuickLook.Common\**;Tests\**" />
-      <Page Remove="QuickLook.Common\**;Tests\**" />
+      <Compile Remove="Tests\**" />
+      <EmbeddedResource Remove="Tests\**" />
+      <None Remove="Tests\**" />
+      <Page Remove="Tests\**" />
     </ItemGroup>
 
     <ItemGroup>
@@ -46,11 +46,8 @@
       <PackageReference Include="NAudio" Version="2.4.0" />
       <PackageReference Include="NVorbis" Version="0.10.5" />
       <PackageReference Include="NWaves" Version="0.9.6" />
+      <PackageReference Include="QuickLook.Common" Version="4.6.0" />
       <PackageReference Include="TagLibSharp" Version="2.3.0" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <ProjectReference Include="QuickLook.Common\QuickLook.Common.csproj" />
     </ItemGroup>
 
     <Target Name="UpdateVersion" BeforeTargets="BeforeBuild">
