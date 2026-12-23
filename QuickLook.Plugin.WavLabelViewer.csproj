@@ -8,7 +8,6 @@
 	    <UseWPF>true</UseWPF>
 	    <UseWindowsForms>true</UseWindowsForms>
         <LangVersion>latest</LangVersion>
-	    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
 	    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 	    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
@@ -52,7 +51,16 @@
         <ProjectReference Include="QuickLook.Common\QuickLook.Common.csproj" />
     </ItemGroup>
 
+    <Target Name="UpdateVersion" BeforeTargets="BeforeBuild">
+      <Exec Command="PowerShell Scripts\update-version.ps1" />
+      <ItemGroup>
+        <!-- 첫 빌드에서는 평가 시점에 파일이 없으므로 다시 포함 -->
+        <Compile Remove="GitVersion.cs" />
+        <Compile Include="GitVersion.cs" />
+      </ItemGroup>
+    </Target>
+
     <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-      <Exec Command="PowerShell Scripts\update-version.ps1&#xD;&#xA;PowerShell Scripts\pack-zip.ps1" />
+      <Exec Command="PowerShell Scripts\pack-zip.ps1" />
     </Target>
 </Project>

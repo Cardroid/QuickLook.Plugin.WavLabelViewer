@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Reflection;
 
 using NWaves.FeatureExtractors.Options;
@@ -43,13 +44,17 @@ public class Settings
             ShowLabels = SettingHelper.Get(nameof(ShowLabels), Default.ShowLabels, DOMAIN),
             FFTSize = SettingHelper.Get(nameof(FFTSize), Default.FFTSize, DOMAIN),
             HopSize = SettingHelper.Get(nameof(HopSize), Default.HopSize, DOMAIN),
-            WindowType = SettingHelper.Get(nameof(WindowType), Default.WindowType, DOMAIN),
-            NonLinearityType = SettingHelper.Get(nameof(NonLinearityType), Default.NonLinearityType, DOMAIN),
-            SpectrumType = SettingHelper.Get(nameof(SpectrumType), Default.SpectrumType, DOMAIN),
+            WindowType = GetEnum(nameof(WindowType), Default.WindowType),
+            NonLinearityType = GetEnum(nameof(NonLinearityType), Default.NonLinearityType),
+            SpectrumType = GetEnum(nameof(SpectrumType), Default.SpectrumType),
         };
 
         return settings;
     }
+
+    // SettingHelper.Get은 문자열을 enum으로 변환하지 못하고 항상 기본값을 반환함
+    private static T GetEnum<T>(string id, T failsafe) where T : struct
+        => Enum.TryParse(SettingHelper.Get(id, failsafe.ToString(), DOMAIN), out T value) ? value : failsafe;
 
     public void Save()
     {

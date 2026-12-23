@@ -18,10 +18,13 @@ public class LabelLine
         string[] labLines = labelText.Split(['\n'], StringSplitOptions.RemoveEmptyEntries);
         foreach (var labLine in labLines)
         {
-            var lineSegs = labLine.Split([' '], 3);
+            var lineSegs = labLine.Split((char[])null, 3, StringSplitOptions.RemoveEmptyEntries);
+            if (lineSegs.Length == 0)
+                continue;
+
             var start = Convert100nSecondToSecond(double.Parse(lineSegs[0]));
             var end = Convert100nSecondToSecond(double.Parse(lineSegs[1]));
-            var text = lineSegs[2].TrimEnd();
+            var text = lineSegs.Length > 2 ? lineSegs[2].Trim() : string.Empty;
             labelLines.Add(new LabelLine { Start = start, End = end, Text = text });
         }
 

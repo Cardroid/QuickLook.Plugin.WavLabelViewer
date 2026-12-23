@@ -71,7 +71,7 @@ namespace QuickLook.Plugin.WavLabelViewer
             var viewer = new WpfPlot();
             var plot = viewer.Plot;
 
-            double duration = labels[labels.Length - 1].End;
+            double duration = labels.Length > 0 ? labels[labels.Length - 1].End : 0;
 
             viewer.Menu.AddSeparator();
 
@@ -116,34 +116,29 @@ namespace QuickLook.Plugin.WavLabelViewer
             if (isWavExists)
             {
                 using var audio = new WaveFileReader(wavpath);
-                var reader = audio.ToSampleProvider().ToMono();
+                var reader = ToSampleProvider(audio);
                 var sampleCount = audio.Length / audio.WaveFormat.BlockAlign;
-                float[] samples = new float[sampleCount];
+                float[] samples = new float[Math.Max(1, sampleCount)]; // SignalConst는 빈 배열을 받지 못함
                 var wf = audio.WaveFormat;
                 var wavDuration = sampleCount / (double)wf.SampleRate;
 
                 if (duration < wavDuration)
                     duration = wavDuration;
 
-                float[] buffer = new float[4096];
+                int channels = wf.Channels;
+                float[] buffer = new float[4096 * channels];
                 int samplesIndex = 0;
-                int samplesRead = 0;
-                do
+                int samplesRead;
+                while ((samplesRead = reader.Read(buffer, 0, buffer.Length)) > 0)
                 {
-                    samplesRead = reader.Read(buffer, 0, buffer.Length);
-                    unsafe
+                    for (int i = 0; i + channels <= samplesRead; i += channels)
                     {
-                        fixed (float* floatPtr = buffer)
-                        fixed (float* shortPtr = samples)
-                        {
-                            for (int i = 0; i < samplesRead; i++)
-                            {
-                                *(shortPtr + samplesIndex + i) = *(floatPtr + i);
-                            }
-                        }
+                        float sum = 0;
+                        for (int c = 0; c < channels; c++)
+                            sum += buffer[i + c];
+                        samples[samplesIndex++] = sum / channels;
                     }
-                    samplesIndex += samplesRead;
-                } while (samplesRead > 0);
+                }
 
                 var fftSize = settings.FFTSize;
                 var hopSize = settings.HopSize;
@@ -151,22 +146,24 @@ namespace QuickLook.Plugin.WavLabelViewer
 
                 int frameSize = fftSize;
                 int fftBins = fftSize / 2 + 1;
-                int frameCount = (samples.Length - frameSize) / hopSize + 1;
+                int frameCount = samples.Length / hopSize + 1;
 
                 var spectrogram = new double[fftBins, frameCount];
 
                 var window = NWaves.Windows.Window.OfType(windowType, frameSize);
 
-                Parallel.For(0, frameCount, frameIndex => {
-                    var fft = new Fft(fftSize);
+                Parallel.For(0, frameCount, () => (fft: new Fft(fftSize), re: new float[fftSize], im: new float[fftSize]), (frameIndex, _, local) => {
+                    var (fft, re, im) = local;
+                    Array.Clear(im, 0, im.Length);
 
-                    var re = new float[fftSize];
-                    var im = new float[fftSize];
-
-                    int pos = frameIndex * hopSize;
+                    // 프레임의 중심이 frameIndex * hopSize 샘플에 오도록 하고, 범위 밖은 0으로 채움
+                    int pos = frameIndex * hopSize - frameSize / 2;
 
                     for (int n = 0; n < frameSize; n++)
-                        re[n] = samples[pos + n] * window[n];
+                    {
+                        int index = pos + n;
+                        re[n] = index >= 0 && index < samples.Length ? samples[index] * window[n] : 0;
+                    }
 
                     fft.Direct(re, im);
 
@@ -175,7 +172,9 @@ namespace QuickLook.Plugin.WavLabelViewer
                         var mag = Math.Sqrt(re[k] * re[k] + im[k] * im[k]);
                         spectrogram[(fftBins - 1) - k, frameIndex] = 20 * Math.Log10(mag + 1e-10f);
                     }
-                });
+
+                    return local;
+                }, _ => { });
 
                 double freq = (fftBins - 1) * ((wf.SampleRate / 2) / (fftBins - 1));
                 var logYMax = Math.Log10(freq + 1);
@@ -190,12 +189,20 @@ namespace QuickLook.Plugin.WavLabelViewer
                 heatmapAxis.TickGenerator = tickGen;
                 heatmapAxis.IsVisible = false;
 
-                var heatmapPlot = plot.Add.Heatmap(spectrogram);
+                // Extent와 Colormap은 설정할 때마다 모든 셀의 색을 다시 계산하므로 실제 데이터는 마지막에 한 번만 넣음
+                var heatmapPlot = plot.Add.Heatmap(new double[1, 1]);
                 heatmapPlot.IsVisible = settings.ShowSpectrogram;
                 heatmapPlot.Axes.YAxis = heatmapAxis;
-                heatmapPlot.Extent = new CoordinateRect(0, duration, 0, logYMax);
+                double hopSeconds = hopSize / (double)wf.SampleRate;
+                heatmapPlot.Extent = new CoordinateRect(-hopSeconds / 2, (frameCount - 0.5) * hopSeconds, 0, logYMax);
                 heatmapPlot.Colormap = new ScottPlot.Colormaps.Inferno();
-                heatmapPlot.Update();
+                heatmapPlot.Intensities = spectrogram;
+                heatmapPlot.Update(); // Intensities만 바꾸면 비트맵 크기가 맞지 않아 렌더링 중 잘못된 메모리를 읽음
+
+                // 자동 범위는 Y축별로 계산되어 스펙트로그램 쪽 X 범위가 마지막에 적용되므로, WAV보다 긴 라벨도 보이도록 전체 길이를 포함시킴
+                var fullRange = plot.Add.HorizontalSpan(0, duration, Colors.Transparent);
+                fullRange.LineStyle.IsVisible = false;
+                fullRange.Axes.YAxis = heatmapAxis;
 
                 if (settings.UseAxesLock)
                 {
@@ -220,6 +227,9 @@ namespace QuickLook.Plugin.WavLabelViewer
                     settings.Save();
                 });
             }
+
+            if (duration <= 0)
+                duration = 1;
 
             if (settings.UseAxesLock)
             {
@@ -262,6 +272,18 @@ namespace QuickLook.Plugin.WavLabelViewer
         {
             AppDomain.CurrentDomain.ReflectionOnlyAssemblyResolve -= AssemblyResolve;
             AppDomain.CurrentDomain.AssemblyResolve -= AssemblyResolve;
+        }
+
+        private static ISampleProvider ToSampleProvider(WaveFileReader audio)
+        {
+            var wf = audio.WaveFormat;
+            if (wf.Encoding != WaveFormatEncoding.Extensible || wf is not WaveFormatExtraData extensible)
+                return audio.ToSampleProvider();
+
+            // NAudio는 WAVE_FORMAT_EXTENSIBLE을 변환하지 못하므로 SubFormat GUID 앞 2바이트의 실제 인코딩으로 바꿈
+            var encoding = (WaveFormatEncoding)BitConverter.ToUInt16(extensible.ExtraData, 6);
+            var format = WaveFormat.CreateCustomFormat(encoding, wf.SampleRate, wf.Channels, wf.AverageBytesPerSecond, wf.BlockAlign, wf.BitsPerSample);
+            return new RawSourceWaveStream(audio, format).ToSampleProvider();
         }
 
         private Assembly AssemblyResolve(object sender, ResolveEventArgs e)
